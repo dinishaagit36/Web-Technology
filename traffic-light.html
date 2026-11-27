@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Traffic Light</title>
+<meta name="theme-color" content="#0c1022">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --glow:#ff3b30;--glow-rgb:255,59,48;
+  --road-h:clamp(96px,16vh,170px);
+  --foot-h:58px;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#070a18}
+body{
+  height:100dvh;display:flex;flex-direction:column;align-items:center;
+  font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#cfd3ea;
+}
+
+/* ================= BACKGROUND SCENE ================= */
+.scene{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0;
+  background:linear-gradient(180deg,#070a18 0%,#0f1738 40%,#27245a 72%,#5a3a74 100%)}
+.star{position:absolute;border-radius:50%;background:#fff;opacity:.2;animation:star 3s ease-in-out infinite}
+@keyframes star{50%{opacity:.95}}
+.moon{position:absolute;right:9%;top:8%;width:clamp(44px,9vmin,84px);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#fffbe8,#e9e2b8 70%,#cfc79a);
+  box-shadow:0 0 40px 10px rgba(255,248,210,.25),0 0 120px 30px rgba(255,248,210,.12);animation:moon 6s ease-in-out infinite alternate}
+@keyframes moon{to{box-shadow:0 0 50px 14px rgba(255,248,210,.32),0 0 140px 40px rgba(255,248,210,.16)}}
+.cloud{position:absolute;left:0;height:clamp(18px,4vh,40px);border-radius:999px;
+  background:rgba(200,210,255,.10);filter:blur(6px);animation:cloud linear infinite}
+.cloud::before,.cloud::after{content:"";position:absolute;border-radius:50%;background:inherit}
+.cloud::before{width:42%;aspect-ratio:1;left:14%;bottom:30%}
+.cloud::after{width:30%;aspect-ratio:1;left:50%;bottom:35%}
+@keyframes cloud{from{transform:translateX(-30vw)}to{transform:translateX(130vw)}}
+
+/* scrolling skyline (4 identical strips, shift by one strip = seamless loop) */
+.layer{position:absolute;left:0;bottom:calc(var(--road-h) + var(--foot-h));display:flex;width:max-content;animation:scroll linear infinite}
+.layer svg{height:100%;aspect-ratio:4/1;flex:none;display:block}
+.layer.far{height:34vh;opacity:.75;animation-duration:160s}
+.layer.near{height:30vh;animation-duration:90s}
+@keyframes scroll{to{transform:translateX(-25%)}}
+.bl{animation:blink 5s steps(1) infinite}
+@keyframes blink{0%,60%{opacity:1}61%,80%{opacity:.1}81%,100%{opacity:1}}
+
+/* soft ambient colour that follows the active light */
+.ambient{position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(520px 420px at 50% 42%,rgba(var(--glow-rgb),.20),transparent 70%);
+  transition:background 1.2s ease}
+
+/* ================= PAGE ================= */
+header{position:relative;z-index:2;padding:clamp(10px,2.4vh,26px) 16px 0;text-align:center}
+h1{font:600 clamp(26px,5vh,46px)/1.1 "Playfair Display",Georgia,serif;letter-spacing:.06em;color:#f2f0ff;
+   text-shadow:0 2px 24px rgba(var(--glow-rgb),.35);transition:text-shadow 1.2s}
+.rule{width:64px;height:2px;margin:clamp(6px,1.2vh,12px) auto 0;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(var(--glow-rgb),.9),transparent);transition:background 1.2s}
+
+main{position:relative;z-index:2;flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.2vh,12px);padding:6px 12px}
+#tl{flex:1;min-height:0;width:auto;max-width:100%;filter:drop-shadow(0 18px 24px rgba(0,0,0,.55))}
+
+/* bigger status button */
+.status{display:flex;align-items:center;gap:14px;
+  font-size:clamp(17px,3vh,24px);font-weight:500;letter-spacing:.06em;
+  padding:clamp(8px,1.5vh,14px) clamp(20px,3.2vh,32px);border-radius:999px;
+  background:rgba(10,14,34,.72);border:1.5px solid rgba(255,255,255,.18);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  box-shadow:0 6px 24px rgba(0,0,0,.4),0 0 22px rgba(var(--glow-rgb),.25);transition:box-shadow 1s}
+.dot{width:clamp(14px,2.4vh,20px);height:clamp(14px,2.4vh,20px);border-radius:50%;background:var(--glow);box-shadow:0 0 14px var(--glow);transition:background 1s,box-shadow 1s}
+.status b{font-weight:600;color:#fff;min-width:3.4em;text-align:left;font-variant-numeric:tabular-nums}
+
+/* road */
+.road{position:relative;z-index:2;flex:none;width:100%;height:var(--road-h);overflow:hidden;
+  background:linear-gradient(180deg,#303552 0,#303552 26%,#14161f 26%,#1b1e2a 100%);
+  border-top:2px solid #4a4f6e}
+.road::before{content:"";position:absolute;left:0;right:0;top:26%;height:3px;background:#6d7396}
+.lane{position:absolute;left:0;right:0;top:60%;height:4px;
+  background:linear-gradient(90deg,#e8e8f0 0,#e8e8f0 28px,transparent 28px);background-size:60px 100%;
+  animation:lane 1.1s linear infinite}
+@keyframes lane{to{background-position:-60px 0}}
+.car{position:absolute;left:0;height:calc(var(--road-h)*.3);aspect-ratio:80/38;will-change:transform}
+.car svg{width:100%;height:100%;display:block}
+.car.fwd{animation-name:driveR;animation-timing-function:linear;animation-iteration-count:infinite}
+.car.rev{animation-name:driveL;animation-timing-function:linear;animation-iteration-count:infinite}
+.car.rev svg{transform:scaleX(-1)}
+@keyframes driveR{from{transform:translateX(-140px)}to{transform:translateX(calc(100vw + 140px))}}
+@keyframes driveL{from{transform:translateX(calc(100vw + 140px))}to{transform:translateX(-140px)}}
+/* cars and lane move only while the light is green (Go) */
+body:not(.go) .car,body:not(.go) .lane{animation-play-state:paused}
+
+footer{position:relative;z-index:2;flex:none;width:100%;height:var(--foot-h);display:flex;flex-direction:column;justify-content:center;
+  text-align:center;padding:0 16px env(safe-area-inset-bottom);line-height:1.45;background:rgba(5,7,16,.9)}
+footer p{font-size:clamp(10px,1.5vh,12px);color:#aeb2d6;letter-spacing:.03em}
+footer p b{color:#e6e8ff;font-weight:600}
+footer small{display:block;font-size:clamp(8.5px,1.2vh,10px);color:#7f84ad;letter-spacing:.04em}
+
+/* lamps */
+.lens-on,.glow,.rays{opacity:0;transition:opacity .9s ease}
+.lamp.on .lens-on{opacity:1}
+.lamp.on .glow{opacity:.85}
+.lamp.on .rays{opacity:1;animation:twinkle 2.4s ease-in-out infinite}
+@keyframes twinkle{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){
+  .star,.moon,.cloud,.layer,.bl,.lane,.car,.lamp.on .rays{animation:none}
+  .lens-on,.glow,.rays{transition-duration:.01ms}
+}
+</style>
+</head>
+<body>
+<div class="scene" id="scene" aria-hidden="true">
+  <div class="moon"></div>
+</div>
+<div class="ambient" id="ambient"></div>
+
+<header>
+  <h1>Traffic Light</h1>
+  <div class="rule"></div>
+</header>
+
+<main>
+  <svg id="tl" viewBox="0 0 240 560" role="img" aria-label="Traffic light">
+    <defs>
+      <linearGradient id="hous" x1="0" x2="1">
+        <stop offset="0" stop-color="#2a2a2f"/><stop offset=".35" stop-color="#17171b"/><stop offset=".75" stop-color="#0c0c0f"/><stop offset="1" stop-color="#1d1d22"/>
+      </linearGradient>
+      <linearGradient id="visor" x1="0" x2="1"><stop offset="0" stop-color="#34343a"/><stop offset="1" stop-color="#101014"/></linearGradient>
+      <linearGradient id="pole" x1="0" x2="1">
+        <stop offset="0" stop-color="#6f737c"/><stop offset=".4" stop-color="#a3a7b0"/><stop offset="1" stop-color="#5a5d66"/>
+      </linearGradient>
+      <linearGradient id="base" x1="0" x2="1"><stop offset="0" stop-color="#1b1b20"/><stop offset=".5" stop-color="#2c2c33"/><stop offset="1" stop-color="#101014"/></linearGradient>
+      <radialGradient id="offR" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#6b2a2a"/><stop offset="1" stop-color="#2a1010"/></radialGradient>
+      <radialGradient id="offY" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#6e5a22"/><stop offset="1" stop-color="#2d240c"/></radialGradient>
+      <radialGradient id="offG" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#1f5a3a"/><stop offset="1" stop-color="#0c2418"/></radialGradient>
+      <radialGradient id="onR" cx=".4" cy=".34" r=".8"><stop offset="0" stop-color="#ff8a80"/><stop offset=".45" stop-color="#ff2b22"/><stop offset="1" stop-color="#b3100c"/></radialGradient>
+      <radialGradient id="onY" cx=".4" cy=".34" r=".8"><stop offset="0" stop-color="#ffe9a0"/><stop offset=".45" stop-color="#ffb21c"/><stop offset="1" stop-color="#d27a00"/></radialGradient>
+      <radialGradient id="onG" cx=".4" cy=".34" r=".8"><stop offset="0" stop-color="#9dffbf"/><stop offset=".45" stop-color="#22d067"/><stop offset="1" stop-color="#0b8a3f"/></radialGradient>
+      <filter id="blur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+    </defs>
+
+    <!-- pole, collar, base -->
+    <rect x="108" y="300" width="24" height="180" fill="url(#pole)"/>
+    <rect x="104" y="392" width="32" height="9" rx="3" fill="#8a8e97"/>
+    <rect x="104" y="401" width="32" height="3" fill="#4b4e56"/>
+    <path d="M94 474 h52 c3 18 44 26 62 42 c-26 26 -150 26 -176 0 c18 -16 59 -24 62 -42z" fill="url(#base)"/>
+    <path d="M94 474 h52" stroke="#3a3a42" stroke-width="2"/>
+    <ellipse cx="120" cy="515" rx="62" ry="6" fill="#000" opacity=".35"/>
+
+    <!-- housing -->
+    <rect x="60" y="8" width="120" height="302" rx="14" fill="url(#hous)" stroke="#000" stroke-width="2"/>
+    <rect x="66" y="14" width="108" height="290" rx="10" fill="none" stroke="rgba(255,255,255,.06)"/>
+    <g id="dots" fill="#000" opacity=".55"></g>
+    <rect x="96" y="2" width="48" height="10" rx="4" fill="#111"/>
+    <g id="visors"></g>
+    <g id="lamps"></g>
+  </svg>
+
+  <div class="status" aria-live="polite"><span class="dot"></span><span id="label">Stop</span><b id="count">0:20</b></div>
+</main>
+
+<div class="road" id="road" aria-hidden="true"><div class="lane"></div></div>
+
+<footer>
+  <p>Copyright &copy; preserved by <b>Dinisha Gnyawali</b></p>
+  <small>Personal web technology project built using: HTML, CSS, SVG &amp; JavaScript</small>
+</footer>
+
+<script>
+(function(){
+  'use strict';
+  var NS='http://www.w3.org/2000/svg', HOLD=20*1000;            // each light stays on for 20 seconds
+  var STEPS=[
+    {key:'R',label:'Stop',  color:'#ff3b30',rgb:'255,59,48'},
+    {key:'Y',label:'Ready', color:'#ffb21c',rgb:'255,178,28'},
+    {key:'G',label:'Go',    color:'#25d366',rgb:'37,211,102'}
+  ];                                                             // cycle: Stop (red) -> Ready (yellow) -> Go (green) -> Stop ...
+  var LAMPS={R:70,Y:160,G:250};
+
+  function el(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+
+  /* ---------- traffic light drawing ---------- */
+  var vis=document.getElementById('visors');
+  Object.keys(LAMPS).forEach(function(k){
+    var cy=LAMPS[k];
+    el('polygon',{points:'60,'+(cy-36)+' 41,'+(cy-29)+' 41,'+(cy-7)+' 60,'+(cy-14),fill:'url(#visor)',stroke:'#000','stroke-width':1.5},vis);
+    el('polygon',{points:'180,'+(cy-36)+' 199,'+(cy-29)+' 199,'+(cy-7)+' 180,'+(cy-14),fill:'url(#visor)',stroke:'#000','stroke-width':1.5},vis);
+  });
+  var dots=document.getElementById('dots');
+  for(var y=24;y<300;y+=12){for(var x=72;x<176;x+=12){ if(Math.abs(x-120)<42&&Object.keys(LAMPS).some(function(k){return Math.abs(y-LAMPS[k])<42;}))continue; el('circle',{cx:x,cy:y,r:1.1},dots);} }
+
+  var lampsG=document.getElementById('lamps'), lamps={};
+  Object.keys(LAMPS).forEach(function(k){
+    var cy=LAMPS[k], g=el('g',{'class':'lamp'},lampsG), step=STEPS.filter(function(s){return s.key===k;})[0];
+    el('circle',{cx:120,cy:cy,r:41,fill:'#050507'},g);
+    el('circle',{cx:120,cy:cy,r:36,fill:'#1a1a1f',stroke:'#2b2b32','stroke-width':1.5},g);
+    el('circle',{cx:120,cy:cy,r:48,fill:step.color,filter:'url(#blur)','class':'glow'},g);
+    el('circle',{cx:120,cy:cy,r:32,fill:'url(#off'+k+')'},g);
+    el('circle',{cx:120,cy:cy,r:32,fill:'url(#on'+k+')','class':'lens-on'},g);
+    el('ellipse',{cx:109,cy:cy-13,rx:12,ry:6,fill:'#fff',opacity:.22,transform:'rotate(-25 109 '+(cy-13)+')'},g);
+    var rays=el('g',{'class':'rays',stroke:step.color,'stroke-linecap':'round'},g);
+    [[-150,52,64,1.6],[-125,50,70,1.2],[-35,50,66,1.2],[-12,50,60,1.6],[20,50,58,1.2],[165,50,62,1.2],[140,50,56,1.6],[100,50,58,1]].forEach(function(r){
+      var a=r[0]*Math.PI/180;
+      el('line',{x1:120+Math.cos(a)*r[1],y1:cy+Math.sin(a)*r[1],x2:120+Math.cos(a)*r[2],y2:cy+Math.sin(a)*r[2],'stroke-width':r[3]},rays);
+    });
+    lamps[k]=g;
+  });
+
+  /* ---------- animated background scene ---------- */
+  function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+  var scene=document.getElementById('scene'), R=rng(7);
+
+  // stars
+  for(var i=0;i<46;i++){
+    var s=document.createElement('i'); s.className='star';
+    var sz=1+R()*1.8;
+    s.style.cssText='left:'+(R()*100).toFixed(1)+'%;top:'+(R()*45).toFixed(1)+'%;width:'+sz.toFixed(1)+'px;height:'+sz.toFixed(1)+'px;animation-delay:-'+(R()*4).toFixed(1)+'s;animation-duration:'+(2+R()*3).toFixed(1)+'s';
+    scene.appendChild(s);
+  }
+  // clouds
+  [[12,70,150,60],[26,48,110,85],[6,90,190,48]].forEach(function(c,i){
+    var d=document.createElement('div'); d.className='cloud';
+    d.style.cssText='top:'+c[0]+'%;width:'+c[1]*2+'px;animation-duration:'+c[3]*1.6+'s;animation-delay:-'+(i*c[2]/3).toFixed(0)+'s';
+    scene.appendChild(d);
+  });
+
+  // skyline strips
+  function strip(seed,o){
+    var r=rng(seed), x=0, out='<svg viewBox="0 0 1200 300" xmlns="'+NS+'">';
+    while(x<1200){
+      var w=o.minW+Math.floor(r()*(o.maxW-o.minW)); w=Math.min(w,1200-x); if(1200-x-w<30)w=1200-x;
+      var h=o.minH+Math.floor(r()*(o.maxH-o.minH)), y=300-h;
+      out+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+o.fill+'"/>';
+      if(r()<.3) out+='<rect x="'+(x+w/2-1.5)+'" y="'+(y-16)+'" width="3" height="16" fill="'+o.fill+'"/>';
+      if(o.lit){
+        for(var wy=y+10;wy<290;wy+=16){
+          for(var wx=x+7;wx<x+w-10;wx+=13){
+            var q=r();
+            if(q<o.lit){
+              var col=r()<.7?'#ffd98a':'#9ad7ff';
+              var blink=q<o.lit*.12?' class="bl" style="animation-delay:-'+(r()*5).toFixed(1)+'s"':'';
+              out+='<rect x="'+wx+'" y="'+wy+'" width="6" height="8" fill="'+col+'"'+blink+'/>';
+            }
+          }
+        }
+      }
+      x+=w;
+    }
+    return out+'</svg>';
+  }
+  function layer(cls,seed,o){
+    var d=document.createElement('div'); d.className='layer '+cls;
+    var s=strip(seed,o), h=''; for(var i=0;i<4;i++)h+=s;
+    d.innerHTML=h; scene.appendChild(d);
+  }
+  layer('far',11,{fill:'#1a2048',minW:60,maxW:120,minH:60,maxH:200,lit:.06});
+  layer('near',23,{fill:'#0b0f24',minW:46,maxW:96,minH:90,maxH:285,lit:.30});
+
+  // cars on the road
+  var road=document.getElementById('road');
+  var CARS=[
+    {c:'#ff7a3d',dir:'fwd',lane:8, dur:15,delay:-2},
+    {c:'#3d8bff',dir:'fwd',lane:8, dur:19,delay:-11},
+    {c:'#f2c230',dir:'rev',lane:44,dur:17,delay:-5},
+    {c:'#e8465d',dir:'rev',lane:44,dur:22,delay:-16}
+  ];
+  CARS.forEach(function(c){
+    var d=document.createElement('div'); d.className='car '+c.dir;
+    d.style.cssText='bottom:'+c.lane+'%;animation-duration:'+c.dur+'s;animation-delay:'+c.delay+'s';
+    d.innerHTML='<svg viewBox="0 0 80 38" xmlns="'+NS+'"><rect x="4" y="16" width="72" height="14" rx="5" fill="'+c.c+'"/>'+
+      '<path d="M20 16 l8-9 h22 l10 9z" fill="'+c.c+'"/>'+
+      '<path d="M26 16 l6-6 h8 v6z M43 16 v-6 h8 l6 6z" fill="#cfe9ff" opacity=".85"/>'+
+      '<rect x="72" y="20" width="6" height="4" rx="1" fill="#ffe27a"/><rect x="2" y="20" width="4" height="4" rx="1" fill="#ff4b4b"/>'+
+      '<circle cx="22" cy="31" r="6.5" fill="#0b0b0e"/><circle cx="22" cy="31" r="2.6" fill="#8a8e97"/>'+
+      '<circle cx="58" cy="31" r="6.5" fill="#0b0b0e"/><circle cx="58" cy="31" r="2.6" fill="#8a8e97"/></svg>';
+    road.appendChild(d);
+  });
+
+  /* ---------- timing: wall-clock based so it stays accurate even if the tab sleeps ---------- */
+  var start=Date.now(), cur=-1;
+  var root=document.documentElement, label=document.getElementById('label'), count=document.getElementById('count');
+  function show(i){
+    var s=STEPS[i%STEPS.length];
+    Object.keys(lamps).forEach(function(k){lamps[k].classList.toggle('on',k===s.key);});
+    root.style.setProperty('--glow',s.color); root.style.setProperty('--glow-rgb',s.rgb);
+    document.body.classList.toggle('go',s.key==='G');     // cars move only on green
+    label.textContent=s.label;
+  }
+  function tick(){
+    var el_=Date.now()-start, i=Math.floor(el_/HOLD), left=Math.ceil((HOLD-(el_%HOLD))/1000);
+    if(i!==cur){cur=i;show(i);}
+    count.textContent='0:'+(left<10?'0':'')+left;
+  }
+  tick(); setInterval(tick,250);
+})();
+</script>
+</body>
+</html>
