@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tic Tac Toe | Dinisha Gnyawali</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0d1b2a; --deep:#1b3a4b; --slate:#5f7691; --teal:#2ef2c0; --coral:#ff5a5f; --gold:#ffd166; --glass:rgba(255,255,255,.08);
+  --cell:min(26vw,17vh,120px);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Quicksand',system-ui,sans-serif;color:#eaf6ff;background:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:space-between;height:100dvh;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
+
+/* animated aurora background */
+.bg{position:fixed;inset:0;z-index:-2;background:radial-gradient(circle at 20% 20%,#1d4e5f 0,transparent 45%),radial-gradient(circle at 80% 80%,#3a2a5e 0,transparent 45%),linear-gradient(160deg,#0d1b2a,#16324a 60%,#0d1b2a);background-size:160% 160%;animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{to{background-position:100% 100%}}
+.orb{position:fixed;z-index:-1;border-radius:50%;filter:blur(40px);opacity:.35;animation:float 14s ease-in-out infinite alternate}
+.o1{width:36vmax;height:36vmax;background:var(--teal);left:-12vmax;top:-10vmax}
+.o2{width:30vmax;height:30vmax;background:var(--coral);right:-10vmax;bottom:-8vmax;animation-delay:-6s}
+@keyframes float{to{transform:translate(8vmax,6vmax) scale(1.15)}}
+.sym{position:fixed;z-index:-1;font-family:'Cinzel Decorative';font-weight:900;opacity:.07;color:#fff;animation:rise linear infinite;pointer-events:none}
+@keyframes rise{from{transform:translateY(110vh) rotate(0)}to{transform:translateY(-20vh) rotate(360deg)}}
+
+header{padding-top:clamp(8px,2vh,22px);text-align:center}
+h1{font-family:'Cinzel Decorative',serif;font-weight:900;font-size:clamp(1.6rem,6vw,3rem);letter-spacing:.04em;background:linear-gradient(90deg,#fff,var(--teal) 45%,var(--gold) 75%,#fff);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+@keyframes shine{to{background-position:200% center}}
+
+main{flex:1;width:100%;display:flex;align-items:center;justify-content:center;min-height:0}
+.screen{display:none;flex-direction:column;align-items:center;text-align:center;gap:clamp(10px,2.4vh,22px);animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+.screen.on{display:flex}
+@keyframes pop{from{opacity:0;transform:scale(.85) translateY(14px)}}
+.screen h2{font-family:'Cinzel Decorative';font-size:clamp(1.4rem,5vw,2.4rem)}
+.screen p{color:#b8d0e6;font-size:clamp(.9rem,2.4vw,1.1rem)}
+
+.btn{font:700 1rem 'Quicksand';color:var(--ink);background:linear-gradient(180deg,#7dffe0,var(--teal));border:0;border-radius:999px;padding:.85em 2.2em;cursor:pointer;box-shadow:0 6px 0 #14a07e,0 12px 20px rgba(0,0,0,.4);transition:transform .1s,box-shadow .1s}
+.btn:hover{filter:brightness(1.08)}
+.btn:active{transform:translateY(5px);box-shadow:0 1px 0 #14a07e,0 3px 8px rgba(0,0,0,.4)}
+.btn.alt{color:#fff;background:linear-gradient(180deg,#4a6785,#34506b);box-shadow:0 6px 0 #1f3347,0 12px 20px rgba(0,0,0,.4)}
+.btn.alt:active{box-shadow:0 1px 0 #1f3347}
+.btn.small{padding:.55em 1.4em;font-size:.9rem}
+
+.names{display:flex;flex-direction:column;gap:14px;width:min(88vw,360px)}
+.field{display:flex;align-items:center;gap:12px;background:var(--glass);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:8px 12px;backdrop-filter:blur(8px)}
+.field svg{width:42px;height:42px;flex:none}
+.field input{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font:700 1.1rem 'Quicksand'}
+.field input::placeholder{color:#8fa9c2}
+.field:focus-within{border-color:var(--teal);box-shadow:0 0 0 3px rgba(46,242,192,.25)}
+
+.count{font-family:'Cinzel Decorative';font-size:clamp(3rem,16vw,6rem);color:var(--gold);animation:beat 1s infinite}
+@keyframes beat{50%{transform:scale(1.15)}}
+
+/* game */
+.hud{display:flex;gap:10px;align-items:stretch;justify-content:center;width:min(92vw,420px)}
+.pl{flex:1;display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:14px;background:var(--glass);border:2px solid transparent;transition:.25s;text-align:left;min-width:0}
+.pl svg{width:30px;height:30px;flex:none}
+.pl b{display:block;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl small{color:#b8d0e6}
+.pl.turn{border-color:var(--teal);background:rgba(46,242,192,.14);box-shadow:0 0 18px rgba(46,242,192,.35);transform:translateY(-2px)}
+
+.stage{perspective:900px;padding:clamp(6px,1.6vh,16px)}
+.board{display:grid;grid-template-columns:repeat(3,var(--cell));gap:calc(var(--cell)*.09);padding:calc(var(--cell)*.12);border-radius:24px;background:linear-gradient(145deg,#2c4a66,#1a2f45);transform:rotateX(22deg) rotateZ(var(--rz,0deg));transform-style:preserve-3d;transition:transform .25s ease-out;box-shadow:0 calc(var(--cell)*.18) 0 #0f1f30,0 calc(var(--cell)*.35) 40px rgba(0,0,0,.55)}
+.cell{width:var(--cell);height:var(--cell);border:0;border-radius:16px;cursor:pointer;display:grid;place-items:center;background:linear-gradient(160deg,#7d93ae,#586f8a);box-shadow:0 10px 0 #364b63,0 16px 16px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.35);transform:translateZ(10px);transition:transform .12s,box-shadow .12s,filter .2s}
+.cell:hover:not(.full){filter:brightness(1.15);transform:translateZ(18px) translateY(-3px)}
+.cell:active:not(.full),.cell.full{transform:translateZ(0) translateY(8px);box-shadow:0 2px 0 #364b63,0 4px 6px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.25)}
+.cell:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.cell svg{width:72%;height:72%;animation:drop .35s cubic-bezier(.2,1.6,.4,1);filter:drop-shadow(0 4px 3px rgba(0,0,0,.45))}
+@keyframes drop{from{transform:scale(2.2) translateY(-30px);opacity:0}}
+.cell.win{background:linear-gradient(160deg,#ffe9a8,var(--gold));animation:glow .7s ease-in-out infinite alternate}
+@keyframes glow{to{filter:brightness(1.2)}}
+.controls{display:flex;gap:12px}
+
+/* modal */
+.modal{position:fixed;inset:0;display:none;place-items:center;background:rgba(5,12,22,.7);backdrop-filter:blur(6px);z-index:10}
+.modal.on{display:grid}
+.card{background:linear-gradient(160deg,#27445f,#14283b);border:1px solid rgba(255,255,255,.2);border-radius:28px;padding:clamp(18px,4vh,34px) clamp(22px,6vw,48px);text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;animation:pop .5s cubic-bezier(.2,1.5,.4,1);max-width:90vw}
+.card svg{width:84px;height:84px;animation:spin 1.2s ease-out}
+@keyframes spin{from{transform:rotateY(540deg) scale(.2)}}
+.card h2{font-family:'Cinzel Decorative';font-size:clamp(1.3rem,5vw,2rem);color:var(--gold);word-break:break-word}
+canvas{position:fixed;inset:0;pointer-events:none;z-index:11}
+
+footer{text-align:center;padding:6px 0 10px;line-height:1.4}
+footer .c{font-size:clamp(.78rem,2.2vw,.95rem);color:#d6e6f5}
+footer .c b{color:var(--teal);letter-spacing:.03em}
+footer .t{font-size:clamp(.6rem,1.6vw,.72rem);color:#8fa9c2}
+footer .tools{color:#3ddc84;font-weight:700}
+.sketch{width:clamp(110px,22vh,170px);height:auto;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
+#mute{position:fixed;right:12px;top:12px;width:40px;height:40px;border-radius:50%;border:0;background:var(--glass);color:#fff;font-size:1.1rem;cursor:pointer;backdrop-filter:blur(6px)}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+@media (max-height:560px){h1{font-size:1.4rem}.screen{gap:8px}footer .t{display:none}}
+</style>
+</head>
+<body>
+<div class="bg"></div><div class="orb o1"></div><div class="orb o2"></div>
+<button id="mute" aria-label="Toggle sound" title="Sound on/off">🔊</button>
+
+<!-- SVG symbols (glossy ring & red cross) -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe3ff"/><stop offset=".45" stop-color="#2f7fe0"/><stop offset="1" stop-color="#0a2e86"/></linearGradient>
+    <linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a9a"/><stop offset=".4" stop-color="#e51919"/><stop offset="1" stop-color="#7a0000"/></linearGradient>
+    <symbol id="O" viewBox="0 0 100 100"><circle cx="50" cy="50" r="33" fill="none" stroke="#06205f" stroke-width="22"/><circle cx="50" cy="50" r="33" fill="none" stroke="url(#gb)" stroke-width="18"/><path d="M24 40A28 28 0 0 1 58 21" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="4" stroke-linecap="round"/></symbol>
+    <symbol id="X" viewBox="0 0 100 100"><g stroke-linecap="round"><path d="M20 20L80 80M80 20L20 80" stroke="#3a0000" stroke-width="24"/><path d="M20 20L80 80M80 20L20 80" stroke="url(#gr)" stroke-width="18"/><path d="M26 23L46 43M74 23L54 43" stroke="#fff" stroke-opacity=".55" stroke-width="4"/></g></symbol>
+  </defs>
+</svg>
+
+<header><h1>Tic Tac Toe</h1></header>
+
+<main>
+  <!-- 1. Ready -->
+  <section class="screen on" id="s-ready">
+    <svg class="sketch" viewBox="0 0 200 200" aria-hidden="true" fill="none" stroke-linecap="round" stroke-width="5">
+      <g stroke="#3ddc84"><path d="M70 12V188M130 12V188M12 70H188M12 130H188"/></g>
+      <g stroke="#4aa3ff"><circle cx="40" cy="40" r="17"/><circle cx="40" cy="160" r="17"/><circle cx="100" cy="160" r="17"/></g>
+      <g stroke="#ff5a5f"><path d="M86 26L114 54M114 26L86 54M86 86L114 114M114 86L86 114M146 146L174 174M174 146L146 174"/></g>
+    </svg>
+    <h2>Are you ready?</h2>
+    <p>Two players. One board. Three in a row wins.</p>
+    <button class="btn" id="enter">Enter to play</button>
+  </section>
+
+  <!-- 2. Names -->
+  <section class="screen" id="s-names">
+    <h2>Who is playing?</h2>
+    <div class="names">
+      <label class="field"><svg viewBox="0 0 100 100"><use href="#O"/></svg><input id="nO" maxlength="14" placeholder="Player O name" autocomplete="off"></label>
+      <label class="field"><svg viewBox="0 0 100 100"><use href="#X"/></svg><input id="nX" maxlength="14" placeholder="Player X name" autocomplete="off"></label>
+    </div>
+    <button class="btn" id="start">Continue</button>
+  </section>
+
+  <!-- 3. Let's go -->
+  <section class="screen" id="s-go">
+    <h2 id="vs">Player X vs Player O</h2>
+    <div class="count" id="count">Let's go!</div>
+  </section>
+
+  <!-- 4. Game -->
+  <section class="screen" id="s-game">
+    <div class="hud">
+      <div class="pl" id="pX"><svg viewBox="0 0 100 100"><use href="#X"/></svg><div><b id="lX">X</b><small>Wins: <span id="wX">0</span></small></div></div>
+      <div class="pl" id="pO"><svg viewBox="0 0 100 100"><use href="#O"/></svg><div><b id="lO">O</b><small>Wins: <span id="wO">0</span></small></div></div>
+    </div>
+    <div class="stage"><div class="board" id="board" role="grid" aria-label="Tic Tac Toe board"></div></div>
+    <div class="controls"><button class="btn alt small" id="reset">Reset</button><button class="btn alt small" id="change">Change players</button></div>
+  </section>
+</main>
+
+<div class="modal" id="modal"><div class="card">
+  <svg id="mIcon" viewBox="0 0 100 100"></svg>
+  <h2 id="mTitle"></h2><p id="mSub" style="color:#b8d0e6"></p>
+  <button class="btn" id="again">Play again</button>
+</div></div>
+<canvas id="fx"></canvas>
+
+<footer>
+  <div class="c">Copyright Preserved by <b>Dinisha Gnyawali</b></div>
+  <div class="t">A personal web technology project built with: <span class="tools">HTML5, CSS3, JavaScript &amp; Web Audio API</span></div>
+</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let names={X:'Player X',O:'Player O'},score={X:0,O:0},b,turn,over,starter='X';
+
+/* floating background symbols */
+for(let i=0;i<14;i++){const s=document.createElement('div');s.className='sym';s.textContent=i%2?'X':'O';s.style.left=Math.random()*100+'vw';s.style.fontSize=(24+Math.random()*60)+'px';s.style.animationDuration=(16+Math.random()*20)+'s';s.style.animationDelay=(-Math.random()*30)+'s';document.body.appendChild(s)}
+
+/* sound (synthesised, no files needed) */
+let ac,muted=false;
+function tone(f,d=.15,type='sine',v=.2,t0=0,slide){
+  if(muted)return;ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+  const t=ac.currentTime+t0,o=ac.createOscillator(),g=ac.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);
+}
+const sfx={
+  click:()=>tone(520,.08,'triangle',.15),
+  X:()=>{tone(300,.12,'square',.12,0,150);tone(180,.1,'sine',.25,.02)},
+  O:()=>{tone(660,.18,'sine',.22,0,440);tone(880,.1,'sine',.1,.05)},
+  win:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.28,'triangle',.22,i*.12)),
+  draw:()=>[330,294,262].forEach((f,i)=>tone(f,.25,'sawtooth',.1,i*.15)),
+  tick:()=>tone(760,.1,'square',.1)
+};
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'🔇':'🔊';if(!muted)sfx.click()};
+
+/* screens */
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));$(id).classList.add('on')}
+$('enter').onclick=()=>{sfx.click();show('s-names');$('nO').focus()};
+$('start').onclick=()=>{
+  sfx.click();
+  names.O=$('nO').value.trim()||'Player O';names.X=$('nX').value.trim()||'Player X';
+  $('vs').textContent=names.X+' vs '+names.O;
+  show('s-go');const c=$('count');let n=3;
+  const run=()=>{if(n>0){c.textContent=n--;sfx.tick();setTimeout(run,650)}else{c.textContent="Let's go!";sfx.win();setTimeout(newGame,900)}};run();
+};
+document.querySelectorAll('.names input').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')$('start').click()}));
+$('change').onclick=()=>{sfx.click();score={X:0,O:0};show('s-names')};
+
+/* board */
+const board=$('board');
+for(let i=0;i<9;i++){const c=document.createElement('button');c.className='cell';c.setAttribute('aria-label','Cell '+(i+1));c.onclick=()=>play(i);board.appendChild(c)}
+const cells=[...board.children];
+const svg=p=>`<svg viewBox="0 0 100 100"><use href="#${p}"/></svg>`;
+
+function newGame(){
+  b=Array(9).fill('');turn=starter;over=false;
+  cells.forEach(c=>{c.innerHTML='';c.className='cell'});
+  show('s-game');ui();
+}
+function ui(){
+  $('lX').textContent=names.X;$('lO').textContent=names.O;$('wX').textContent=score.X;$('wO').textContent=score.O;
+  $('pX').classList.toggle('turn',!over&&turn==='X');$('pO').classList.toggle('turn',!over&&turn==='O');
+}
+function play(i){
+  if(over||b[i])return;
+  b[i]=turn;cells[i].innerHTML=svg(turn);cells[i].classList.add('full');sfx[turn]();
+  const w=LINES.find(l=>l.every(k=>b[k]===turn));
+  if(w){over=true;score[turn]++;w.forEach(k=>cells[k].classList.add('win'));ui();setTimeout(()=>end(turn),900);return}
+  if(b.every(Boolean)){over=true;ui();setTimeout(()=>end(null),600);return}
+  turn=turn==='X'?'O':'X';ui();
+}
+function end(w){
+  $('modal').classList.add('on');
+  if(w){$('mIcon').innerHTML=`<use href="#${w}"/>`;$('mTitle').textContent=names[w]+' wins!';$('mSub').textContent='Score: '+names.X+' '+score.X+' – '+score.O+' '+names.O;sfx.win();confetti()}
+  else{$('mIcon').innerHTML='<use href="#X" transform="translate(-22 0) scale(.6)"/><use href="#O" transform="translate(40 40) scale(.6)"/>';$('mTitle').textContent="It's a draw!";$('mSub').textContent='Well played, both of you.';sfx.draw()}
+}
+$('again').onclick=()=>{sfx.click();$('modal').classList.remove('on');starter=starter==='X'?'O':'X';newGame()};
+$('reset').onclick=()=>{sfx.click();starter='X';score={X:0,O:0};newGame()};
+
+/* board follows pointer a little */
+document.addEventListener('mousemove',e=>{board.style.setProperty('--rz',((e.clientX/innerWidth-.5)*8)+'deg')});
+
+/* confetti */
+function confetti(){
+  const cv=$('fx'),x=cv.getContext('2d');cv.width=innerWidth;cv.height=innerHeight;
+  const cols=['#2ef2c0','#ffd166','#ff5a5f','#4aa3ff','#fff'];
+  const P=Array.from({length:120},()=>({x:Math.random()*cv.width,y:-20-Math.random()*cv.height*.5,r:4+Math.random()*6,vx:(Math.random()-.5)*3,vy:2+Math.random()*4,c:cols[Math.random()*5|0],a:Math.random()*6}));
+  let f=0;(function d(){x.clearRect(0,0,cv.width,cv.height);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.a+=.1;x.fillStyle=p.c;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillRect(-p.r,-p.r/2,p.r*2,p.r);x.restore()});if(++f<240)requestAnimationFrame(d);else x.clearRect(0,0,cv.width,cv.height)})();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lumo Dash: an endless runner game by Dinisha Gnyawali, built with HTML, CSS, SVG, Canvas and JavaScript.">
+<title>Lumo Dash</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2300d4ff'/%3E%3Ccircle cx='11' cy='11' r='4' fill='white' opacity='.6'/%3E%3C/svg%3E">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0830;
+    font-family: "Segoe UI", Arial, sans-serif; color: #fff; user-select: none; -webkit-user-select: none; }
+  canvas { position: fixed; top: 0; left: 0; display: block; outline: none; }
+
+  #hud { position: fixed; top: 10px; left: 0; right: 0; display: flex; justify-content: space-between;
+    padding: 0 16px; pointer-events: none; z-index: 5; }
+  .box { background: rgba(10,8,34,.5); border: 1px solid rgba(255,255,255,.2); border-radius: 12px;
+    padding: 6px 14px; font-size: 13px; line-height: 1.4; }
+  .box b { font-size: 24px; }
+  #lives svg { width: 24px; height: 24px; fill: #ff3b6b; margin-left: 3px; }
+  #lives svg.lost { fill: #777; opacity: .35; }
+
+  #overlay { position: fixed; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center;
+    background: rgba(0,0,0,.45); }
+  #overlay.hidden { display: none; }
+  .card { background: rgba(12,8,40,.88); border: 1px solid rgba(255,255,255,.25); border-radius: 20px;
+    padding: 22px 28px; max-width: 420px; text-align: center; }
+  .card h1 { margin: 0 0 8px; letter-spacing: 4px; color: #00e5ff; }
+  .card ul { text-align: left; font-size: 14px; line-height: 1.6; padding-left: 20px; }
+  #startBtn { margin-top: 10px; padding: 10px 26px; border: 0; border-radius: 999px; font-size: 16px; font-weight: 700;
+    color: #fff; background: linear-gradient(90deg, #00c6ff, #7b5cff); cursor: pointer; }
+  #toast { position: fixed; top: 88px; left: 50%; transform: translateX(-50%); z-index: 6; padding: 6px 18px;
+    border-radius: 999px; background: rgba(10,8,34,.7); opacity: 0; transition: opacity .4s; pointer-events: none; font-weight: 700; }
+  #toast.show { opacity: 1; }
+  #tools { position: fixed; right: 12px; bottom: 10px; z-index: 7; display: flex; gap: 8px; }
+  #tools button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,.35);
+    background: rgba(10,8,34,.6); color: #fff; font-size: 15px; cursor: pointer; }
+  #tools button:hover { background: rgba(0,198,255,.35); }
+  #back { position: fixed; left: 12px; bottom: 10px; z-index: 7; height: 36px; line-height: 34px; padding: 0 14px;
+    border-radius: 999px; border: 1px solid rgba(255,255,255,.35); background: rgba(10,8,34,.6);
+    color: #fff; font-size: 12px; text-decoration: none; }
+  #back:hover { background: rgba(0,198,255,.35); }
+  @media (max-width: 560px) { #back span { display: none; } #back { padding: 0; width: 36px; text-align: center; } }
+  footer { position: fixed; bottom: 8px; left: 0; right: 0; text-align: center; font-size: 11px; line-height: 1.5;
+    color: rgba(255,255,255,.85); pointer-events: none; z-index: 6; }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+
+<div id="hud">
+  <div class="box">SCORE<br><b id="score">0</b><br>Best: <span id="best">0</span></div>
+  <div class="box" style="text-align:center"><span id="mode">DARK MODE</span><br><span id="timer">Switch in 2:00</span><br><span id="size">Size 22</span></div>
+  <div class="box" style="text-align:right">LIVES<br><span id="lives"></span></div>
+</div>
+<div id="toast"></div>
+<a id="back" href="index.html" aria-label="Back to all projects">&larr; <span>All projects</span></a>
+<div id="tools">
+  <button id="pauseBtn" aria-label="Pause (P)" title="Pause (P)">&#10074;&#10074;</button>
+  <button id="muteBtn" aria-label="Sound (M)" title="Sound (M)">&#128266;</button>
+</div>
+
+<div id="overlay">
+  <div class="card">
+    <h1 id="title">LUMO DASH</h1>
+    <p id="msg">Roll, leap and grow your glowing orb.</p>
+    <ul id="rules">
+      <li><b>Space</b> / <b>&uarr;</b> / tap = jump</li>
+      <li><b>P</b> or <b>Esc</b> = pause &middot; <b>M</b> = sound</li>
+      <li>Blocks cost a life (you have 3)</li>
+      <li>Every 0.5 s survived = <b>5</b> points</li>
+      <li>Small glowing orb = bigger ball and <b>+10</b></li>
+      <li>A heart comes once a minute: +1 life, or <b>+25</b> if full</li>
+      <li>Day / night theme flips every 2 minutes</li>
+    </ul>
+    <button id="startBtn">START</button>
+  </div>
+</div>
+
+<footer>
+  Copyright preserved by <b>Dinisha Gnyawali </b><br>
+  A personal web technology project build with HTML, CSS, JavaScript &amp; SVG
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- settings ----------
+  var MODE_MS  = 120000;    // theme switch every 2 minutes
+  var HEART_MS = 60000;     // a heart appears once every minute
+  var R0 = 22, RMAX = 46, GROW = 3;
+  var ORB_SCORE = 10, HEART_SCORE = 25;
+  var GRAVITY = 0.7, JUMP = 15;
+  var BG_GROUND = 90;       // height of the bottom strip of the page background
+
+  // ---------- canvas + game zone ----------
+  var canvas = document.getElementById("canvas");
+  var ctx = canvas.getContext("2d");
+  var W, H, ZW, ZH, zx, zy, groundY = 0;
+  function layout() {
+    var oldG = groundY;
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W; canvas.height = H;
+    ZW = Math.min(W - 20, 820);
+    ZH = Math.max(270, Math.min(H - 230, 320));
+    zx = Math.round((W - ZW) / 2);
+    zy = Math.max(100, Math.min(Math.round((H - ZH) / 2), H - ZH - 70));
+    groundY = ZH - 50;
+    var d = groundY - oldG;
+    if (oldG && typeof ball !== "undefined" && ball) {
+      for (var i = 0; i < obstacles.length; i++) obstacles[i].y += d;
+      for (i = 0; i < orbs.length; i++) orbs[i].base += d;
+      for (i = 0; i < hearts.length; i++) hearts[i].base += d;
+      if (ball.onGround) ball.y = groundY - ball.r;
+    }
+  }
+  var ball = null, obstacles = [], orbs = [], hearts = [], sparks = [], floaters = [];
+  layout();
+  window.addEventListener("resize", layout);
+
+  // ---------- helpers ----------
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function mix(c1, c2, t) { return [lerp(c1[0], c2[0], t) | 0, lerp(c1[1], c2[1], t) | 0, lerp(c1[2], c2[2], t) | 0]; }
+  function rgb(c) { return "rgb(" + c[0] + "," + c[1] + "," + c[2] + ")"; }
+  function shade(c, f) { return [Math.min(255, c[0] * f) | 0, Math.min(255, c[1] * f) | 0, Math.min(255, c[2] * f) | 0]; }
+  function hitCircleRect(cx, cy, r, x, y, w, h) {
+    var nx = Math.max(x, Math.min(cx, x + w)), ny = Math.max(y, Math.min(cy, y + h));
+    var dx = cx - nx, dy = cy - ny;
+    return dx * dx + dy * dy < r * r;
+  }
+  function roundPath(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r);
+    ctx.lineTo(x + w, y + h - r); ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+    ctx.lineTo(x + r, y + h); ctx.arcTo(x, y + h, x, y + h - r, r);
+    ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r);
+    ctx.closePath();
+  }
+
+  // dark / light palettes
+  var D = { top: [10, 6, 45], bot: [120, 40, 120], hill1: [48, 28, 100], hill2: [28, 16, 66], ground: [26, 18, 58],
+            line: [0, 229, 255], block: [150, 90, 255], ball: [0, 215, 255], orb: [255, 215, 90],
+            zone: [20, 16, 56], zground: [32, 26, 76], zline: [0, 229, 255] };
+  var L = { top: [80, 160, 255], bot: [255, 220, 180], hill1: [130, 180, 235], hill2: [90, 145, 205], ground: [52, 88, 150],
+            line: [255, 255, 255], block: [235, 70, 80], ball: [255, 140, 30], orb: [255, 60, 160],
+            zone: [248, 248, 252], zground: [228, 228, 238], zline: [70, 70, 95] };
+
+  // ---------- state ----------
+  var START_SPEED = 5.2;    // gentle start; speeds up slowly
+  var state = "ready";      // ready | playing | paused | over
+  var gameMs = 0, bonus = 0, lives = 3, speed = START_SPEED, nextHeartMs = HEART_MS;
+  var spawnDist = 0, nextGap = 0, jumpBuf = 0, shake = 0, lock = 0;
+  var themeT = 0, themeTarget = 0, modeIndex = 0, scroll = 0, now = 0, inv = 0;
+  var best = 0;
+  try { best = parseInt(localStorage.getItem("orbBest") || "0", 10) || 0; } catch (e) {}
+
+  var stars = [], clouds = [];
+  for (var i = 0; i < 100; i++) stars.push({ x: Math.random(), y: Math.random() * 0.7, p: Math.random() * 6 });
+  for (i = 0; i < 6; i++) clouds.push({ x: Math.random() * 1500, y: rand(40, 260), s: rand(0.7, 1.5), v: rand(0.2, 0.5) });
+
+  var HEART = null;
+  try { HEART = new Path2D("M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"); } catch (e) {}
+
+  // ---------- DOM ----------
+  var $ = function (id) { return document.getElementById(id); };
+  var heartSvg = '<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>';
+  $("lives").innerHTML = heartSvg + heartSvg + heartSvg;
+  function showLives() {
+    var h = $("lives").children;
+    for (var k = 0; k < 3; k++) h[k].setAttribute("class", k < lives ? "" : "lost");
+  }
+  var toastTimer;
+  function toast(t) {
+    var el = $("toast"); el.textContent = t; el.className = "show";
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.className = ""; }, 2000);
+  }
+
+  // ---------- sound (tiny synth beeps, no files needed) ----------
+  var audio = null, muted = false;
+  try { muted = localStorage.getItem("lumoMuted") === "1"; } catch (e) {}
+  function beep(f1, f2, dur, type, vol) {
+    if (muted) return;
+    try {
+      if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+      var o = audio.createOscillator(), g = audio.createGain(), t0 = audio.currentTime;
+      o.type = type || "sine";
+      o.frequency.setValueAtTime(f1, t0);
+      o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+      g.gain.setValueAtTime(vol || 0.08, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(audio.destination);
+      o.start(t0); o.stop(t0 + dur);
+    } catch (e) {}
+  }
+  function showMute() { $("muteBtn").innerHTML = muted ? "&#128263;" : "&#128266;"; }
+  function toggleMute() {
+    muted = !muted;
+    try { localStorage.setItem("lumoMuted", muted ? "1" : "0"); } catch (e) {}
+    showMute();
+    beep(500, 800, 0.1, "sine");
+  }
+
+  // ---------- game flow ----------
+  function reset() {
+    ball = { x: Math.min(120, ZW * 0.15), y: groundY - R0, r: R0, tr: R0, vy: 0, rot: 0, onGround: true };
+    obstacles = []; orbs = []; hearts = []; sparks = []; floaters = [];
+    gameMs = 0; bonus = 0; lives = 3; speed = START_SPEED; spawnDist = 0; nextGap = 0; nextHeartMs = HEART_MS;
+    jumpBuf = 0; shake = 0; modeIndex = 0; themeTarget = 0; inv = 0;
+    showLives();
+  }
+  function score() { return Math.floor(gameMs / 100) + bonus; }   // 0.5 s = 5 points
+  function start() {
+    reset();
+    state = "playing";
+    $("overlay").className = "hidden";
+    canvas.focus();
+  }
+  function pause() {
+    if (state !== "playing") return;
+    state = "paused";
+    lock = Date.now() + 200;
+    $("title").textContent = "PAUSED";
+    $("msg").innerHTML = "Take a breath.<br>Press SPACE or P to continue.";
+    $("rules").style.display = "none";
+    $("startBtn").textContent = "RESUME";
+    $("overlay").className = "";
+  }
+  function resume() {
+    if (state !== "paused") return;
+    state = "playing";
+    $("overlay").className = "hidden";
+    canvas.focus();
+  }
+  function gameOver() {
+    state = "over";
+    beep(300, 70, 0.6, "sawtooth", 0.09);
+    lock = Date.now() + 600;
+    var s = score();
+    if (s > best) { best = s; try { localStorage.setItem("orbBest", String(best)); } catch (e) {} }
+    $("title").textContent = "GAME OVER";
+    $("msg").innerHTML = "Score <b>" + s + "</b> &middot; Best <b>" + best + "</b><br>Press SPACE or tap to play again";
+    $("rules").style.display = "none";
+    $("startBtn").textContent = "PLAY AGAIN";
+    $("overlay").className = "";
+  }
+
+  // ---------- spawning ----------
+  function spawn(x) {
+    var n = Math.random() < 0.2 ? 2 : 1, cx = x;
+    for (var k = 0; k < n; k++) {
+      var w = rand(38, 52), h = n === 2 ? rand(40, 56) : rand(46, 78);
+      obstacles.push({ x: cx, y: groundY - h, w: w, h: h, hit: false, a: 1 });
+      cx += w + rand(4, 10);
+    }
+    var mid = x + nextGap * 0.5;
+    if (gameMs >= nextHeartMs) {
+      hearts.push({ x: mid, base: groundY - rand(50, 110), y: 0, ph: rand(0, 6) });
+      nextHeartMs += HEART_MS;
+    } else if (Math.random() < 0.8) {
+      orbs.push({ x: mid, base: groundY - rand(35, 140), y: 0, ph: rand(0, 6) });
+    }
+  }
+  function burst(x, y, col, n) {
+    for (var k = 0; k < n; k++) {
+      var a = Math.random() * 6.283, v = rand(1, 6);
+      sparks.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, life: 1, c: col });
+    }
+  }
+
+  // ---------- update ----------
+  function update(step, dt) {
+    gameMs += dt;
+    speed = Math.min(START_SPEED + gameMs / 20000, 10.5);
+
+    var idx = Math.floor(gameMs / MODE_MS);
+    if (idx !== modeIndex) { modeIndex = idx; themeTarget = idx % 2; toast(themeTarget ? "Light mode" : "Dark mode"); }
+
+    // jump + physics
+    jumpBuf -= dt;
+    if (jumpBuf > 0 && ball.onGround) {
+      ball.vy = -JUMP; ball.onGround = false; jumpBuf = 0;
+      beep(340, 640, 0.14, "sine", 0.06);
+    }
+    ball.vy += GRAVITY * step;
+    ball.y += ball.vy * step;
+    ball.r += (ball.tr - ball.r) * 0.15 * step;
+    var fy = groundY - ball.r;
+    if (ball.y >= fy) { ball.y = fy; ball.vy = 0; ball.onGround = true; } else ball.onGround = false;
+    if (ball.y - ball.r < 0) { ball.y = ball.r; if (ball.vy < 0) ball.vy = 0; }
+    ball.rot += speed * step / ball.r;
+    if (inv > 0) inv -= dt;
+
+    // spawn
+    spawnDist += speed * step;
+    if (spawnDist >= nextGap) {
+      spawnDist = 0;
+      nextGap = ((2 * JUMP / GRAVITY) * speed + 220) * rand(1.1, 1.5);
+      spawn(ZW + 60);
+    }
+
+    // blocks
+    for (var i = obstacles.length - 1; i >= 0; i--) {
+      var o = obstacles[i];
+      o.x -= speed * step;
+      if (o.hit) { o.a -= 0.05 * step; if (o.a <= 0) { obstacles.splice(i, 1); continue; } }
+      if (o.x + o.w + 30 < 0) { obstacles.splice(i, 1); continue; }
+      if (!o.hit && inv <= 0 && hitCircleRect(ball.x, ball.y, ball.r * 0.78, o.x + 3, o.y + 3, o.w - 6, o.h - 3)) {
+        o.hit = true; lives--; showLives(); inv = 2000; shake = 10;
+        burst(ball.x, ball.y, "255,80,100", 24);
+        beep(200, 60, 0.3, "sawtooth", 0.09);
+        if (lives <= 0) { gameOver(); return; }
+      }
+    }
+
+    // small orbs (+10, bigger ball)
+    for (i = orbs.length - 1; i >= 0; i--) {
+      var p = orbs[i];
+      p.x -= speed * step;
+      p.y = p.base + Math.sin(now * 0.004 + p.ph) * 8;
+      if (p.x < -30) { orbs.splice(i, 1); continue; }
+      var dx = ball.x - p.x, dy = ball.y - p.y, rr = ball.r + 10;
+      if (dx * dx + dy * dy < rr * rr) {
+        orbs.splice(i, 1);
+        ball.tr = Math.min(RMAX, ball.tr + GROW);
+        bonus += ORB_SCORE;
+        burst(p.x, p.y, "255,230,120", 16);
+        floaters.push({ x: p.x, y: p.y, t: 1, s: "+" + ORB_SCORE, c: "255,150,30" });
+        beep(700, 1200, 0.12, "triangle", 0.07);
+      }
+    }
+
+    // hearts (+1 life, or +25 if lives are full)
+    for (i = hearts.length - 1; i >= 0; i--) {
+      var hp = hearts[i];
+      hp.x -= speed * step;
+      hp.y = hp.base + Math.sin(now * 0.004 + hp.ph) * 8;
+      if (hp.x < -30) { hearts.splice(i, 1); continue; }
+      var hx = ball.x - hp.x, hy = ball.y - hp.y, hr = ball.r + 14;
+      if (hx * hx + hy * hy < hr * hr) {
+        hearts.splice(i, 1);
+        if (lives < 3) { lives++; showLives(); toast("Life restored!"); floaters.push({ x: hp.x, y: hp.y, t: 1, s: "+1 life", c: "255,59,107" }); }
+        else { bonus += HEART_SCORE; toast("Lives full: +" + HEART_SCORE); floaters.push({ x: hp.x, y: hp.y, t: 1, s: "+" + HEART_SCORE, c: "255,59,107" }); }
+        burst(hp.x, hp.y, "255,80,120", 22);
+        beep(500, 1000, 0.25, "triangle", 0.08);
+      }
+    }
+  }
+
+  // ---------- page background (animated, outside the game zone) ----------
+  function hills(base, amp, f, par, col) {
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, H);
+    for (var x = 0; x <= W + 10; x += 10) {
+      var xx = x + scroll * par;
+      ctx.lineTo(x, base - amp * (Math.sin(xx * f) + 0.5 * Math.sin(xx * f * 2.7 + 1.5)));
+    }
+    ctx.lineTo(W, H); ctx.fill();
+  }
+
+  function drawBackground(t) {
+    var bg = H - BG_GROUND;
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, rgb(mix(D.top, L.top, t)));
+    g.addColorStop(1, rgb(mix(D.bot, L.bot, t)));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    if (t < 0.98) {                                   // twinkling stars
+      ctx.fillStyle = "#fff";
+      for (var i = 0; i < stars.length; i++) {
+        var s = stars[i];
+        ctx.globalAlpha = (1 - t) * (0.4 + 0.6 * Math.abs(Math.sin(now * 0.002 + s.p)));
+        ctx.fillRect(s.x * W, s.y * H, 2, 2);
+      }
+      ctx.globalAlpha = 1;
+    }
+    var mx = W * 0.86, my = H * 0.24;                 // moon / sun
+    if (t < 0.98) {
+      ctx.globalAlpha = 1 - t; ctx.fillStyle = "#eef3ff";
+      ctx.beginPath(); ctx.arc(mx, my, 32, 0, 6.283); ctx.fill();
+      ctx.fillStyle = "rgba(140,155,200,.5)";
+      ctx.beginPath(); ctx.arc(mx - 9, my - 7, 7, 0, 6.283); ctx.arc(mx + 11, my + 8, 9, 0, 6.283); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    if (t > 0.02) {
+      ctx.globalAlpha = t;
+      ctx.save(); ctx.translate(mx, my); ctx.rotate(now * 0.0004);
+      ctx.strokeStyle = "rgba(255,230,120,.8)"; ctx.lineWidth = 4;
+      for (i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(46, 0); ctx.lineTo(64, 0); ctx.stroke(); }
+      ctx.fillStyle = "#ffe066"; ctx.beginPath(); ctx.arc(0, 0, 34, 0, 6.283); ctx.fill();
+      ctx.restore(); ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = "rgba(255,255,255," + lerp(0.1, 0.85, t) + ")";   // clouds
+    for (i = 0; i < clouds.length; i++) {
+      var c = clouds[i];
+      var cx = (((c.x - scroll * c.v * 0.3) % (W + 300)) + (W + 300)) % (W + 300) - 150;
+      ctx.beginPath();
+      ctx.arc(cx, c.y, 24 * c.s, 0, 6.283); ctx.arc(cx + 28 * c.s, c.y - 10 * c.s, 30 * c.s, 0, 6.283);
+      ctx.arc(cx + 58 * c.s, c.y, 24 * c.s, 0, 6.283); ctx.fill();
+    }
+    hills(bg - 70, 55, 0.005, 0.25, rgb(mix(D.hill1, L.hill1, t)));   // moving hills
+    hills(bg - 20, 35, 0.008, 0.6, rgb(mix(D.hill2, L.hill2, t)));
+
+    var gc = mix(D.ground, L.ground, t), lc = mix(D.line, L.line, t); // bottom strip
+    ctx.fillStyle = rgb(gc); ctx.fillRect(0, bg, W, BG_GROUND);
+    ctx.strokeStyle = rgb(lc); ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0, bg); ctx.lineTo(W, bg); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,.15)"; ctx.lineWidth = 2; ctx.beginPath();
+    var off = scroll % 70;
+    for (var x = -off; x < W + 70; x += 70) { ctx.moveTo(x, bg + 4); ctx.lineTo(x - 30, H); }
+    ctx.stroke();
+  }
+
+  // ---------- game objects (zone coordinates) ----------
+  function drawBlock(o, t) {
+    var d = 14, b = mix(D.block, L.block, t);
+    ctx.globalAlpha = o.hit ? Math.max(0, o.a) * 0.6 : 1;
+    ctx.fillStyle = rgb(shade(b, 0.5));                       // side
+    ctx.beginPath(); ctx.moveTo(o.x + o.w, o.y); ctx.lineTo(o.x + o.w + d, o.y - d);
+    ctx.lineTo(o.x + o.w + d, o.y + o.h - d); ctx.lineTo(o.x + o.w, o.y + o.h); ctx.fill();
+    ctx.fillStyle = rgb(shade(b, 1.3));                       // top
+    ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(o.x + d, o.y - d);
+    ctx.lineTo(o.x + o.w + d, o.y - d); ctx.lineTo(o.x + o.w, o.y); ctx.fill();
+    var g = ctx.createLinearGradient(o.x, o.y, o.x + o.w, o.y + o.h);  // front
+    g.addColorStop(0, rgb(shade(b, 1.15))); g.addColorStop(1, rgb(shade(b, 0.72)));
+    ctx.fillStyle = g; ctx.fillRect(o.x, o.y, o.w, o.h);
+    ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineWidth = 2;
+    ctx.strokeRect(o.x + 1, o.y + 1, o.w - 2, o.h - 2);
+    ctx.globalAlpha = 1;
+  }
+
+  function drawOrb(p, t) {
+    var c = mix(D.orb, L.orb, t), r = 10 + Math.sin(now * 0.006 + p.ph) * 1.5;
+    var h = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 3);
+    h.addColorStop(0, "rgba(" + c[0] + "," + c[1] + "," + c[2] + ",.5)");
+    h.addColorStop(1, "rgba(" + c[0] + "," + c[1] + "," + c[2] + ",0)");
+    ctx.fillStyle = h; ctx.beginPath(); ctx.arc(p.x, p.y, r * 3, 0, 6.283); ctx.fill();
+    var g = ctx.createRadialGradient(p.x - 3, p.y - 3, 1, p.x, p.y, r);
+    g.addColorStop(0, "#fff"); g.addColorStop(0.4, rgb(c)); g.addColorStop(1, rgb(shade(c, 0.55)));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.283); ctx.fill();
+  }
+
+  function drawHeart(p) {
+    var s = 1.35 + Math.sin(now * 0.008 + p.ph) * 0.12;
+    ctx.save();
+    ctx.translate(p.x - 12 * s, p.y - 12 * s); ctx.scale(s, s);
+    ctx.shadowColor = "#ff3b6b"; ctx.shadowBlur = 14; ctx.fillStyle = "#ff3b6b";
+    if (HEART) ctx.fill(HEART);
+    else { ctx.beginPath(); ctx.arc(12, 12, 8, 0, 6.283); ctx.fill(); }
+    ctx.restore();
+  }
+
+  function drawBall(t) {
+    var x = ball.x, y = ball.y, r = ball.r, c = mix(D.ball, L.ball, t);
+    var sc = Math.max(0.3, 1 - Math.max(0, groundY - (y + r)) / 320);
+    ctx.fillStyle = "rgba(0,0,0," + 0.3 * sc + ")";
+    ctx.beginPath(); ctx.ellipse(x, groundY + 6, r * sc, r * 0.25 * sc, 0, 0, 6.283); ctx.fill();
+
+    if (inv > 0 && Math.floor(inv / 90) % 2 === 0) ctx.globalAlpha = 0.35;
+    var g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+    g.addColorStop(0, rgb(shade(c, 1.6))); g.addColorStop(0.5, rgb(c)); g.addColorStop(1, rgb(shade(c, 0.4)));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+    ctx.save();                                              // rolling pattern
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.clip();
+    ctx.translate(x, y); ctx.rotate(ball.rot);
+    ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = r * 0.18;
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.6, 0.3, 2.3); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.6, 3.6, 5.4); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = "rgba(255,255,255,.55)";
+    ctx.beginPath(); ctx.ellipse(x - r * 0.35, y - r * 0.4, r * 0.22, r * 0.13, -0.6, 0, 6.283); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  function drawSparks(step) {
+    for (var i = sparks.length - 1; i >= 0; i--) {
+      var s = sparks[i];
+      s.x += s.vx * step; s.y += s.vy * step; s.vy += 0.2 * step; s.life -= 0.03 * step;
+      if (s.life <= 0) { sparks.splice(i, 1); continue; }
+      ctx.fillStyle = "rgba(" + s.c + "," + s.life + ")";
+      ctx.fillRect(s.x, s.y, 4, 4);
+    }
+    ctx.font = "bold 20px Segoe UI, Arial"; ctx.textAlign = "center";
+    for (i = floaters.length - 1; i >= 0; i--) {
+      var f = floaters[i];
+      f.y -= step; f.t -= 0.018 * step;
+      if (f.t <= 0) { floaters.splice(i, 1); continue; }
+      ctx.fillStyle = "rgba(" + f.c + "," + f.t + ")";
+      ctx.fillText(f.s, f.x, f.y - 16);
+    }
+  }
+
+  function drawZone(t, step) {
+    ctx.save();
+    ctx.translate(zx, zy);
+    // panel
+    ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 30;
+    ctx.fillStyle = rgb(mix(D.zone, L.zone, t));
+    roundPath(0, 0, ZW, ZH, 16); ctx.fill();
+    ctx.shadowBlur = 0;
+    roundPath(0, 0, ZW, ZH, 16); ctx.clip();
+    if (shake > 0.5) ctx.translate(rand(-shake, shake) / 2, rand(-shake, shake) / 2);
+
+    // ground
+    ctx.fillStyle = rgb(mix(D.zground, L.zground, t));
+    ctx.fillRect(-20, groundY, ZW + 40, ZH - groundY + 20);
+    ctx.fillStyle = rgb(mix(D.zline, L.zline, t));
+    ctx.fillRect(-20, groundY, ZW + 40, 3);
+    var o1 = scroll % 70, o2 = (scroll * 1.0 + 35) % 70;       // dino-style ground dashes
+    ctx.globalAlpha = 0.5;
+    for (var x = -o1; x < ZW; x += 70) ctx.fillRect(x, groundY + 16, 22, 2);
+    for (x = -o2; x < ZW; x += 70) ctx.fillRect(x, groundY + 32, 10, 2);
+    ctx.globalAlpha = 1;
+
+    for (var i = 0; i < orbs.length; i++) drawOrb(orbs[i], t);
+    for (i = 0; i < hearts.length; i++) drawHeart(hearts[i]);
+    for (i = 0; i < obstacles.length; i++) drawBlock(obstacles[i], t);
+    drawBall(t);
+    drawSparks(step);
+    ctx.restore();
+
+    // border
+    ctx.save(); ctx.translate(zx, zy);
+    ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 2;
+    roundPath(0, 0, ZW, ZH, 16); ctx.stroke();
+    ctx.restore();
+  }
+
+  function hud() {
+    var s = score();
+    $("score").textContent = s;
+    $("best").textContent = Math.max(best, s);
+    $("size").textContent = "Size " + Math.round(ball.tr) + " / " + RMAX;
+    $("mode").textContent = themeTarget ? "LIGHT MODE" : "DARK MODE";
+    var left = Math.ceil((MODE_MS - (gameMs % MODE_MS)) / 1000);
+    $("timer").textContent = "Switch in " + Math.floor(left / 60) + ":" + (left % 60 < 10 ? "0" : "") + (left % 60);
+  }
+
+  // ---------- main loop ----------
+  var last = performance.now();
+  function loop(ts) {
+    var dt = Math.min(ts - last, 50); last = ts; now = ts;
+    var step = dt / 16.667;
+    if (state === "playing") update(step, dt);
+    themeT += (themeTarget - themeT) * Math.min(1, 0.025 * step);
+    scroll += (state === "playing" ? speed : 1.5) * step;
+    shake *= 0.9;
+
+    drawBackground(themeT);
+    drawZone(themeT, step);
+    hud();
+    requestAnimationFrame(loop);
+  }
+
+  // ---------- input ----------
+  function action() {
+    if (state === "playing") jumpBuf = 130;
+    else if (Date.now() > lock) { if (state === "paused") resume(); else start(); }
+  }
+  window.addEventListener("keydown", function (e) {
+    if (e.code === "Space" || e.key === " " || e.code === "ArrowUp" || e.key === "ArrowUp" || e.code === "KeyW") {
+      e.preventDefault();
+      action();
+    } else if (e.code === "KeyP" || e.code === "Escape") {
+      if (state === "playing") pause();
+      else if (state === "paused" && Date.now() > lock) resume();
+    } else if (e.code === "KeyM") {
+      toggleMute();
+    }
+  });
+  window.addEventListener("pointerdown", function () { window.focus(); action(); });
+  // buttons must not trigger a jump
+  ["pauseBtn", "muteBtn"].forEach(function (id) {
+    $(id).addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+  });
+  $("pauseBtn").addEventListener("click", function () {
+    if (state === "playing") pause(); else if (state === "paused") resume();
+    this.blur();
+  });
+  $("muteBtn").addEventListener("click", function () { toggleMute(); this.blur(); });
+  $("startBtn").addEventListener("click", function (e) {
+    e.stopPropagation();
+    if (Date.now() <= lock) return;
+    if (state === "paused") resume(); else if (state !== "playing") start();
+  });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) pause(); });
+
+  showMute();
+  reset();
+  $("best").textContent = best;
+  window.focus();
+  canvas.focus();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
