@@ -5,16 +5,6 @@ A collection of hands-on web technology projects designed and developed by **Din
 
 ## Projects
 
-### Traffic Light
-A live traffic signal that moves through Stop, Ready and Go with a running countdown. Cars in a night-time city stop and start as the light changes.
-- **Built with:** HTML, CSS, SVG, JavaScript
-- **Live demo:** https://dinishaagit36.github.io/Web-Technology/traffic-light.html
-
-### Scientific Calculator
-A responsive scientific calculator modelled on the Casio fx-991ES Plus. It handles everyday and advanced maths with a layout that feels familiar on any screen.
-- **Built with:** HTML, CSS, JavaScript
-- **Live demo:** https://dinishaagit36.github.io/Web-Technology/Calc.html
-
 ### Tic Tac Toe
 A classic interactive two-player strategy game where players compete to align three matching symbols in a row, column or diagonal. 
 - **Built with:** HTML, CSS, JavaScript
@@ -30,16 +20,32 @@ A fun movie quiz web application where users guess movie titles based on emojis 
 - **Built with:** HTML, CSS, JavaScript, Web Audio API
 - **Live demo:** https://dinishaagit36.github.io/Web-Technology/EmoDecode.html
 
+### DharmikQuest
+A bilingual mythology quiz platform designed to help users explore and test their understanding of Hindu epics, traditions, and sacred teachings in English and Devanagari that includes both MCQ-based quizzes and typed-answer challenges.
+- **Built with:** HTML, CSS, JavaScript, Web Audio API, Google Font and Claude
+- **Live demo:** https://dinishaagit36.github.io/Web-Technology/EmoDecode.html
+
+### Traffic Light
+A live traffic signal that moves through Stop, Ready and Go with a running countdown. Cars in a night-time city stop and start as the light changes.
+- **Built with:** HTML, CSS, SVG, JavaScript
+- **Live demo:** https://dinishaagit36.github.io/Web-Technology/traffic-light.html
+
+### Scientific Calculator
+A responsive scientific calculator modelled on the Casio fx-991ES Plus. It handles everyday and advanced maths with a layout that feels familiar on any screen.
+- **Built with:** HTML, CSS, JavaScript
+- **Live demo:** https://dinishaagit36.github.io/Web-Technology/Calc.html
+
 ## Repository structure
 
 ```
 Web-Technology/
 ├── index.html           Project catalogue (home page) with animated previews
-├── traffic-light.html   Traffic Light
-├── Calc.html            Scientific Calculator
 ├── tic-tac-toe.html     Tic Tac Toe
 ├── lumo-dash.html       Lumo Dash
 ├── EmoDecode.html       EmoDecode
+├── Dharmik-quest.html   DharmikQuest
+├── traffic-light.html   Traffic Light
+├── Calc.html            Scientific Calculator
 ├── LICENSE              Copyright notice
 └── README.md            This file
 ```
