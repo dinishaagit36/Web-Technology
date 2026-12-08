@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Web Technology Projects | Dinisha Gnyawali</title>
-<meta name="description" content="Portfolio of five live web projects by Dinisha Gnyawali: a scientific calculator, a traffic light simulator, Tic Tac Toe, Lumo Dash and EmoDecode. Built with HTML, CSS, JavaScript and the Web Audio API.">
+<meta name="description" content="Portfolio of six live web projects by Dinisha Gnyawali: Tic Tac Toe, Lumo Dash, EmoDecode, DharmicQuest, a traffic light simulator and a scientific calculator. Built with HTML, CSS, JavaScript and the Web Audio API.">
 <meta name="theme-color" content="#0a2427">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -76,7 +76,7 @@ h1{margin-top:22px;font:700 clamp(38px,7.2vw,78px)/1.04 Fraunces,Georgia,serif;l
   padding:24px;border-radius:22px;background:var(--card);border:1px solid var(--line);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:transform .25s,border-color .25s,box-shadow .25s}
 .card:hover{transform:translateY(-5px);border-color:var(--accent,var(--gold));box-shadow:0 22px 50px rgba(0,0,0,.4)}
-.card.tl{--accent:var(--gold)} .card.calc{--accent:var(--sea)} .card.ttt{--accent:#b46bff} .card.emo{--accent:#ff8fb8}
+.card.tl{--accent:var(--gold)} .card.calc{--accent:var(--sea)} .card.ttt{--accent:#b46bff} .card.emo{--accent:#ff8fb8} .card.dq{--accent:#ff9933}
 
 .preview{height:190px;border-radius:14px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;
   background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.07)}
@@ -89,7 +89,7 @@ h1{margin-top:22px;font:700 clamp(38px,7.2vw,78px)/1.04 Fraunces,Georgia,serif;l
 .stack span{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;padding:5px 12px 5px 10px;border-radius:8px;
   color:var(--ink);background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
 .stack span::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
-.stack .cv{--c:#b46bff}.stack .html{--c:#ff7a59}.stack .css{--c:#5fb4ff}.stack .svg{--c:#f2b134}.stack .js{--c:#ffe25c}.stack .wa{--c:#ff8fb8}
+.stack .cv{--c:#b46bff}.stack .html{--c:#ff7a59}.stack .css{--c:#5fb4ff}.stack .svg{--c:#f2b134}.stack .js{--c:#ffe25c}.stack .wa{--c:#ff8fb8}.stack .gf{--c:#4285f4}.stack .ai{--c:#d97757}
 
 .cta{margin-top:22px;align-self:flex-start;display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:14px;
   color:#08201f;padding:12px 22px;border-radius:999px;background:var(--accent,var(--gold));transition:gap .2s}
@@ -164,13 +164,30 @@ h1{margin-top:22px;font:700 clamp(38px,7.2vw,78px)/1.04 Fraunces,Georgia,serif;l
 .mini-emo .fl{position:absolute;font-size:18px;animation:flo 4s ease-in-out infinite}
 @keyframes flo{50%{transform:translateY(-10px)}}
 
+/* mini DharmicQuest: glowing Om, MCQ options in Devanagari, the correct answer lights up in turn */
+.mini-dq{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  background:radial-gradient(circle at 50% 30%,#8a2f12,#2a0c10 74%)}
+.mini-dq .om{position:relative;width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font:400 38px/1 "Noto Sans Devanagari","Nirmala UI","Mangal",serif;color:#ffd27a;text-shadow:0 0 16px rgba(255,153,51,.9);
+  background:rgba(255,153,51,.12);border:1px solid rgba(255,190,100,.45);animation:om 3s ease-in-out infinite}
+.mini-dq .om::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid #ff9933;animation:ring 2.6s ease-out infinite}
+@keyframes om{50%{transform:scale(1.07);text-shadow:0 0 26px rgba(255,190,100,1)}}
+.mini-dq .opts{display:grid;grid-template-columns:repeat(2,96px);gap:6px}
+.mini-dq .opts b{height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+  font:600 12px "Noto Sans Devanagari","Nirmala UI","Mangal",Manrope,sans-serif;color:#ffe9c7;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,200,130,.25);animation:pick 8s infinite}
+.mini-dq .opts b:nth-child(2){animation-delay:2s}.mini-dq .opts b:nth-child(3){animation-delay:4s}.mini-dq .opts b:nth-child(4){animation-delay:6s}
+@keyframes pick{0%,3%{background:rgba(255,255,255,.08);border-color:rgba(255,200,130,.25);transform:none}
+  6%,22%{background:rgba(37,211,102,.35);border-color:#25d366;transform:scale(1.06)}26%,100%{background:rgba(255,255,255,.08);border-color:rgba(255,200,130,.25);transform:none}}
+.mini-dq .fl{position:absolute;font-size:17px;animation:flo 4s ease-in-out infinite}
+
 footer{position:relative;z-index:1;text-align:center;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
 footer p{font-size:12.5px;color:var(--muted)}footer b{color:#fff}
 footer small{display:block;margin-top:3px;font-size:11px;color:var(--dim)}
 footer nav{margin-top:10px;display:flex;justify-content:center;gap:18px}
 footer nav a{font-size:12.5px;font-weight:600;color:var(--sea);text-decoration:none}footer nav a:hover{color:var(--gold);text-decoration:underline}
 
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}h1{color:#fff;background:none}.mini-tl b:nth-child(1){opacity:1}.mini-ttt i{opacity:1}.mini-emo .face b:first-child{opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}h1{color:#fff;background:none}.mini-tl b:nth-child(1){opacity:1}.mini-ttt i{opacity:1}.mini-emo .face b:first-child{opacity:1}.mini-dq .opts b:first-child{background:rgba(37,211,102,.35);border-color:#25d366}}
 </style>
 </head>
 <body>
@@ -182,9 +199,9 @@ footer nav a{font-size:12.5px;font-weight:600;color:var(--sea);text-decoration:n
     <h1>Dinisha Gnyawali</h1>
     <p class="lead">
       <span>Hands-on interactive web technology projects by <b>Dinisha Gnyawali</b>.</span>
-      <span>Browse the project cards below and explore each live demos..</span>
+      <span>Browse the project cards below and explore each live demo.</span>
     </p>
-    <div class="facts"><span><b>5</b> live projects</span><span><b>0</b> frameworks, pure web fundamentals</span><span>Responsive on desktop and mobile</span><span>Accessible and motion-aware</span></div>
+    <div class="facts"><span><b>6</b> live projects</span><span><b>0</b> frameworks, pure web fundamentals</span><span>Responsive on desktop and mobile</span><span>Accessible and motion-aware</span></div>
   </header>
 
   <section class="shelf" aria-label="Project catalogue">
@@ -200,36 +217,6 @@ footer nav a{font-size:12.5px;font-weight:600;color:var(--sea);text-decoration:n
     <div class="track" id="track">
 
       <!-- PROJECT 1 : change the folder/file name in href to match your repository exactly (case-sensitive) -->
-      <a class="card tl" href="traffic-light.html">
-        <div class="preview">
-          <div class="mini-tl" aria-hidden="true"><b></b><b></b><b></b></div>
-          <div class="road" aria-hidden="true"></div>
-        </div>
-        <h3>Traffic Light</h3>
-        <p>A live traffic signal that moves through Stop, Ready and Go with a running countdown. Cars in a night-time city stop and start as the light changes.</p>
-        <div class="stack"><em>Built with</em><span class="html">HTML</span><span class="css">CSS</span><span class="svg">SVG</span><span class="js">JavaScript</span></div>
-        <span class="cta">Open live demo &rarr;</span>
-      </a>
-
-      <!-- PROJECT 2 -->
-      <a class="card calc" href="Calc.html">
-        <div class="preview">
-          <div class="mini-calc" aria-hidden="true">
-            <div class="scr">1,024</div>
-            <div class="keys">
-              <b></b><b></b><b></b><b class="op"></b><b></b><b></b><b></b><b class="op"></b>
-              <b></b><b></b><b></b><b class="op"></b><b></b><b></b><b></b><b class="op"></b>
-            </div>
-          </div>
-        </div>
-        <h3>Scientific Calculator</h3>
-        <p>A responsive scientific calculator modelled on the Casio fx-991ES Plus. It handles everyday and advanced maths with a layout that feels familiar on any screen.</p>
-        <div class="stack"><em>Built with</em><span class="html">HTML</span><span class="css">CSS</span><span class="js">JavaScript</span></div>
-        <span class="cta">Open live demo &rarr;</span>
-      </a>
-
-
-      <!-- PROJECT 3 -->
       <a class="card ttt" href="tic-tac-toe.html">
         <div class="preview">
           <div class="mini-ttt" aria-hidden="true">
@@ -244,7 +231,7 @@ footer nav a{font-size:12.5px;font-weight:600;color:var(--sea);text-decoration:n
         <span class="cta">Play live demo &rarr;</span>
       </a>
 
-      <!-- PROJECT 4 -->
+      <!-- PROJECT 2 -->
       <a class="card lumo" href="lumo-dash.html">
         <div class="preview">
           <div class="mini-game" aria-hidden="true">
@@ -260,7 +247,7 @@ footer nav a{font-size:12.5px;font-weight:600;color:var(--sea);text-decoration:n
         <span class="cta">Play live demo &rarr;</span>
       </a>
 
-      <!-- PROJECT 5 -->
+      <!-- PROJECT 3 -->
       <a class="card emo" href="EmoDecode.html">
         <div class="preview">
           <div class="mini-emo" aria-hidden="true">
@@ -273,6 +260,50 @@ footer nav a{font-size:12.5px;font-weight:600;color:var(--sea);text-decoration:n
         <p>A fun movie quiz web application where users guess movie titles based on emojis or image clues. Designed for movie lovers, it combines entertainment and challenge through interactive gameplay.</p>
         <div class="stack"><em>Built with</em><span class="html">HTML</span><span class="css">CSS</span><span class="js">JavaScript</span><span class="wa">Web Audio API</span></div>
         <span class="cta">Play live demo &rarr;</span>
+      </a>
+
+      <!-- PROJECT 4 -->
+      <a class="card dq" href="Dharmik-quest.html">
+        <div class="preview">
+          <div class="mini-dq" aria-hidden="true">
+            <span class="fl" style="left:10%;top:14%">&#129684;</span><span class="fl" style="right:10%;top:18%;animation-delay:1.3s">&#10024;</span><span class="fl" style="right:14%;bottom:12%;animation-delay:2.4s">&#128302;</span>
+            <div class="om">&#2384;</div>
+            <div class="opts"><b>&#2352;&#2366;&#2350;</b><b>&#2325;&#2371;&#2359;&#2381;&#2339;</b><b>&#2358;&#2367;&#2357;</b><b>&#2361;&#2344;&#2369;&#2350;&#2366;&#2344;</b></div>
+          </div>
+        </div>
+        <h3>DharmikQuest</h3>
+        <p>An interactive bilingual mythology quiz web application in both English and Devnagari language, that includes both Multiple-Choice Question (MCQ) Round and a Type-to-Answer Challenge to tests your knowledge of timeless Hindu mythology, traditions and beliefs..</p>
+        <div class="stack"><em>Built with</em><span class="html">HTML5</span><span class="css">CSS3</span><span class="js">JavaScript</span><span class="wa">Web Audio API</span><span class="gf">Google Fonts</span><span class="ai">Claude AI</span></div>
+        <span class="cta">Play live demo &rarr;</span>
+      </a>
+
+      <!-- PROJECT 5 -->
+      <a class="card tl" href="traffic-light.html">
+        <div class="preview">
+          <div class="mini-tl" aria-hidden="true"><b></b><b></b><b></b></div>
+          <div class="road" aria-hidden="true"></div>
+        </div>
+        <h3>Traffic Light</h3>
+        <p>A live traffic signal that moves through Stop, Ready and Go with a running countdown. Cars in a night-time city stop and start as the light changes.</p>
+        <div class="stack"><em>Built with</em><span class="html">HTML</span><span class="css">CSS</span><span class="svg">SVG</span><span class="js">JavaScript</span></div>
+        <span class="cta">Open live demo &rarr;</span>
+      </a>
+
+      <!-- PROJECT 6 -->
+      <a class="card calc" href="Calc.html">
+        <div class="preview">
+          <div class="mini-calc" aria-hidden="true">
+            <div class="scr">1,024</div>
+            <div class="keys">
+              <b></b><b></b><b></b><b class="op"></b><b></b><b></b><b></b><b class="op"></b>
+              <b></b><b></b><b></b><b class="op"></b><b></b><b></b><b></b><b class="op"></b>
+            </div>
+          </div>
+        </div>
+        <h3>Scientific Calculator</h3>
+        <p>A responsive scientific calculator modelled on the Casio fx-991ES Plus. It handles everyday and advanced maths with a layout that feels familiar on any screen.</p>
+        <div class="stack"><em>Built with</em><span class="html">HTML</span><span class="css">CSS</span><span class="js">JavaScript</span></div>
+        <span class="cta">Open live demo &rarr;</span>
       </a>
 
     </div>
