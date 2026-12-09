@@ -23,7 +23,7 @@ A fun movie quiz web application where users guess movie titles based on emojis 
 ### DharmikQuest
 A bilingual mythology quiz platform designed to help users explore and test their understanding of Hindu epics, traditions, and sacred teachings in English and Devanagari that includes both MCQ-based quizzes and typed-answer challenges.
 - **Built with:** HTML, CSS, JavaScript, Web Audio API, Google Font and Claude
-- **Live demo:** https://dinishaagit36.github.io/Web-Technology/EmoDecode.html
+- **Live demo:** https://dinishaagit36.github.io/Dharmik_Quest/
 
 ### Traffic Light
 A live traffic signal that moves through Stop, Ready and Go with a running countdown. Cars in a night-time city stop and start as the light changes.
